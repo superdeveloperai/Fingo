@@ -1,6 +1,6 @@
 # Troubleshooting
 
-**"Fingo can't be opened because Apple cannot check it…"** — expected for an ad-hoc signed app. Use *System Settings → Privacy & Security → Open Anyway*, or `xattr -dr com.apple.quarantine /Applications/Fingo.app`.
+**"Fingo can't be opened because Apple cannot check it"** - this is expected for an ad-hoc signed app. Use *System Settings → Privacy & Security → Open Anyway*, or `xattr -dr com.apple.quarantine /Applications/Fingo.app`.
 
 **The setup window won't move past Accessibility.** Open *System Settings → Privacy & Security → Accessibility*, select any old *Fingo* entry, click **–**, then use the app's **Open Accessibility Settings** button and switch Fingo on. This is needed after upgrading to a differently signed build.
 
@@ -22,4 +22,4 @@
 
 **Reset everything.** Mac: Settings → Unpair, Forget password, quit, delete the app and `~/Library/Logs/MacBioUnlock`. Android: Forget this Mac, uninstall.
 
-Still stuck? Open an issue with your macOS/Android versions and the last lines of `~/Library/Logs/MacBioUnlock/mac-agent.log` (it contains no secrets — look it over first).
+Still stuck? Open an issue with your macOS and Android versions, plus the last lines of `~/Library/Logs/MacBioUnlock/mac-agent.log` (it contains no secrets, but look it over first).

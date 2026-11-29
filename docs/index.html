@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Fingo: Unlock your Mac with your Android Fingerprint</title>
-  <meta name="description" content="Unlock your Mac using your Android phone's fingerprint sensor over Bluetooth Low Energy. End-to-end encrypted, zero cloud, hardware-backed biometric verification.">
+  <title>Fingo</title>
+  <meta name="description" content="Unlock your Mac with your Android phone's fingerprint sensor over Bluetooth, with no cloud, no accounts, and encrypted traffic.">
   <meta name="theme-color" content="#0d1117">
   
   <!-- Open Graph / Social -->
   <meta property="og:title" content="Fingo: Unlock your Mac with your Android Fingerprint">
-  <meta property="og:description" content="Touch your phone's fingerprint sensor and your Mac signs you in. 100% local BLE, AES-256-GCM encrypted, zero cloud.">
+  <meta property="og:description" content="Touch your phone's fingerprint sensor and your Mac signs you in, entirely over Bluetooth, nothing in the cloud.">
   <meta property="og:image" content="images/demo.gif">
   <meta property="og:type" content="website">
   
@@ -562,10 +562,10 @@
   <header class="hero">
     <div class="release-pill">
       <div class="release-pill-pulse"></div>
-      Fingo v1.0.0 Release is Live
+      Fingo v1.0.0 is out
     </div>
     <h1>Unlock your Mac with your Android fingerprint.</h1>
-    <p>Pair once. Touch your phone's fingerprint sensor and your Mac signs you in: completely offline over Bluetooth Low Energy. Zero cloud, zero telemetry, hardware-backed keys.</p>
+    <p>Pair once. After that, touch your phone's fingerprint sensor and your Mac signs you in. Everything happens over Bluetooth between your two devices, with no cloud and no accounts.</p>
     
     <div class="hero-actions">
       <a href="https://github.com/superdeveloperai/Fingo/releases/latest" class="btn btn-primary">
@@ -591,45 +591,45 @@
   <!-- Features Section -->
   <section class="section" id="features">
     <div class="section-header">
-      <h2 class="section-title">Built with Apple Rigor & Android Freedom</h2>
-      <p class="section-subtitle">No compromise on security, privacy, or aesthetic finish.</p>
+      <h2 class="section-title">What Fingo does</h2>
+      <p class="section-subtitle">A fingerprint on your phone, in place of a password on your Mac.</p>
     </div>
 
     <div class="cards-grid">
       <div class="card">
         <div class="card-icon">🔒</div>
-        <h3>Hardware-Backed Biometrics</h3>
-        <p>Every unlock requires live fingerprint authentication. The private signing key lives inside Android Keystore's StrongBox / TEE and is non-exportable.</p>
+        <h3>Fingerprint-gated</h3>
+        <p>Every unlock needs a fresh fingerprint. The signing key lives in the phone's secure hardware (StrongBox or TEE) and can't be exported.</p>
       </div>
 
       <div class="card">
         <div class="card-icon">🛡️</div>
-        <h3>End-to-End Encrypted</h3>
-        <p>Post-pairing communication is encrypted with AES-256-GCM. Challenges, signatures, device artwork, and unlock tokens are shielded against BLE snooping.</p>
+        <h3>Encrypted</h3>
+        <p>Everything after pairing is AES-256-GCM encrypted: the challenge, the signature, the unlock result, even the picture of your Mac. Cleartext is refused.</p>
       </div>
 
       <div class="card">
         <div class="card-icon">⚡</div>
-        <h3>100% Offline & Private</h3>
-        <p>Zero internet access, zero telemetry, zero servers. Operates strictly peer-to-peer over Bluetooth Low Energy (BLE) between your two devices.</p>
+        <h3>Offline and private</h3>
+        <p>No internet access, no telemetry, no servers. It only talks over Bluetooth, directly between your two devices.</p>
       </div>
 
       <div class="card">
         <div class="card-icon">🔑</div>
-        <h3>Keychain & Lock Screen Gated</h3>
-        <p>Your Mac password never leaves the macOS Keychain. Keystrokes are submitted via Quartz event taps only when the display is verified to be actively locked.</p>
+        <h3>Password stays put</h3>
+        <p>Your Mac password never leaves the Keychain. It's typed automatically only when the screen is actually locked, right before the phone's signature is verified.</p>
       </div>
 
       <div class="card">
         <div class="card-icon">📍</div>
-        <h3>Proximity Enforcement</h3>
-        <p>Select your preferred RSSI signal threshold (<span class="code-pill">Right next to Mac</span>, <span class="code-pill">Nearby</span>, or <span class="code-pill">Room</span>) to prevent unlock requests from too far away.</p>
+        <h3>Proximity check</h3>
+        <p>Choose how close the phone needs to be: <span class="code-pill">Next to Mac</span>, <span class="code-pill">Nearby</span>, or <span class="code-pill">In the room</span>.</p>
       </div>
 
       <div class="card">
         <div class="card-icon">🎨</div>
-        <h3>Native Platform Polish</h3>
-        <p>Crafted in SwiftUI with macOS 26/27 Liquid Glass surfaces and Jetpack Compose on Android. The phone even adapts its wallpaper and finish to match your Mac!</p>
+        <h3>Built for each platform</h3>
+        <p>SwiftUI and Liquid Glass on the Mac, Jetpack Compose and Material 3 on Android. The phone shows your Mac's own picture and color.</p>
       </div>
     </div>
   </section>
@@ -637,8 +637,8 @@
   <!-- Screenshots -->
   <section class="section" id="screenshots">
     <div class="section-header">
-      <h2 class="section-title">Seamless Experience</h2>
-      <p class="section-subtitle">Designed to feel like a native Apple ecosystem feature for your Android device.</p>
+      <h2 class="section-title">What it looks like</h2>
+      <p class="section-subtitle">Native on both ends, not a port of one onto the other.</p>
     </div>
 
     <div class="gallery-grid">
@@ -664,8 +664,8 @@
   <!-- How It Works / Cryptographic Flow -->
   <section class="section" id="how-it-works">
     <div class="section-header">
-      <h2 class="section-title">How Fingo Unlocks</h2>
-      <p class="section-subtitle">A zero-knowledge cryptographic handshake inspired by FIDO2 / Passkey protocols.</p>
+      <h2 class="section-title">How it works</h2>
+      <p class="section-subtitle">Four steps, every time you unlock.</p>
     </div>
 
     <div class="protocol-box">
@@ -673,29 +673,29 @@
         <li class="step-item">
           <div class="step-num">1</div>
           <div class="step-content">
-            <h4>One-Time Out-of-Band Pairing</h4>
-            <p>The Mac displays a 6-digit code. Both devices execute an ECDH key exchange and HMAC verification without transmitting the code over the air. An AES-256-GCM session key is securely derived.</p>
+            <h4>Pair once</h4>
+            <p>The Mac shows a 6-digit code. Both devices run an ECDH key exchange and prove they know the code, without ever sending it over the air, and derive a shared AES-256-GCM key from it.</p>
           </div>
         </li>
         <li class="step-item">
           <div class="step-num">2</div>
           <div class="step-content">
-            <h4>Encrypted Challenge Request</h4>
-            <p>When you open Fingo on Android, it initiates connection over BLE. The Mac returns an encrypted 32-byte single-use nonce bound to your Mac's unique ID with a 20-second TTL.</p>
+            <h4>Request a challenge</h4>
+            <p>Opening Fingo on the phone connects to the Mac over Bluetooth. The Mac replies with an encrypted, single-use challenge, good for 20 seconds, tied to that specific Mac.</p>
           </div>
         </li>
         <li class="step-item">
           <div class="step-num">3</div>
           <div class="step-content">
-            <h4>Biometric Authorization & Signature</h4>
-            <p>Android prompts for your fingerprint via <span class="code-pill">BiometricPrompt</span>. The hardware keystore signs the challenge using ECDSA P-256. The signature is encrypted and returned to the Mac.</p>
+            <h4>Touch the sensor</h4>
+            <p>Android asks for your fingerprint. Once verified, the hardware keystore signs the challenge with ECDSA P-256, and the signed response goes back to the Mac encrypted.</p>
           </div>
         </li>
         <li class="step-item">
           <div class="step-num">4</div>
           <div class="step-content">
-            <h4>Verification & Lock-Screen Execution</h4>
-            <p>The Mac verifies the signature, validates RSSI proximity, confirms the screen is locked, retrieves your password from Keychain, and signs you in instantaneously.</p>
+            <h4>Verify and unlock</h4>
+            <p>The Mac checks the signature, checks the phone is close enough, confirms the screen is actually locked, then reads your password from the Keychain and types it.</p>
           </div>
         </li>
       </ul>
@@ -705,24 +705,24 @@
   <!-- Security Box -->
   <section class="section" id="security">
     <div class="section-header">
-      <h2 class="section-title">Security & Threat Model</h2>
-      <p class="section-subtitle">Full transparency on cryptographic design and platform boundaries.</p>
+      <h2 class="section-title">Security</h2>
+      <p class="section-subtitle">What it protects against, stated plainly.</p>
     </div>
 
     <div class="cards-grid">
       <div class="card">
-        <h3>Tamper-Evident Audit Log</h3>
-        <p>Every pairing, challenge issue, unlock attempt, and proximity failure is recorded to a local SHA-256 hash-chained log located at <span class="code-pill">~/Library/Logs/MacBioUnlock/</span>.</p>
+        <h3>Tamper-evident log</h3>
+        <p>Every pairing, challenge, and unlock attempt is recorded in a local, hash-chained log at <span class="code-pill">~/Library/Logs/MacBioUnlock/</span>.</p>
       </div>
 
       <div class="card">
-        <h3>New Fingerprint Invalidation</h3>
-        <p>The Android signing key is enrolled with <span class="code-pill">setInvalidatedByBiometricEnrollment(true)</span>. If an unauthorized fingerprint is added to your phone, the key is permanently destroyed.</p>
+        <h3>Fingerprint changes revoke it</h3>
+        <p>The Android signing key is created with <span class="code-pill">setInvalidatedByBiometricEnrollment(true)</span>. Add a new fingerprint to the phone, and the key is gone.</p>
       </div>
 
       <div class="card">
-        <h3>No FileVault / Cold-Boot Bypass</h3>
-        <p>By design, Fingo runs as a user-level agent and never touches pre-boot EFI or FileVault encryption. Your initial password after reboot is always required.</p>
+        <h3>Doesn't touch FileVault</h3>
+        <p>Fingo runs as a regular user-level app. It has nothing to do with pre-boot EFI or FileVault, and your password is always required once after a restart.</p>
       </div>
     </div>
   </section>
@@ -730,9 +730,9 @@
   <!-- Developer & Support Section -->
   <section class="section" id="developer" style="margin-top: 2rem;">
     <div class="protocol-box" style="text-align: center; border-color: rgba(99, 102, 241, 0.4);">
-      <h2 class="section-title" style="font-size: 1.85rem; margin-bottom: 0.5rem;">Developer and Creator</h2>
+      <h2 class="section-title" style="font-size: 1.85rem; margin-bottom: 0.5rem;">Author</h2>
       <p style="color: var(--text-muted); margin-bottom: 1.75rem; font-size: 1.05rem;">
-        Developed and maintained by <strong>Wasim Ahamad Samani</strong>, Sole Owner and Architect.
+        Built and maintained by <strong>Wasim Ahamad Samani</strong>.
       </p>
       <div style="display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap;">
         <a href="https://linkedin.com/in/wasim-ahamad-samani-584b25282" target="_blank" rel="noopener" class="btn btn-secondary">
@@ -753,7 +753,7 @@
     <div class="footer-inner">
       <div class="footer-col">
         <div class="logo" style="margin-bottom: 0.75rem;">Fingo</div>
-        <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 280px;">Open-source biometric bridge between macOS and Android.</p>
+        <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 280px;">Open-source fingerprint unlock for macOS, over Bluetooth, from an Android phone.</p>
       </div>
       <div class="footer-col">
         <h5>Downloads</h5>
@@ -786,8 +786,8 @@
       </div>
     </div>
     <div class="footer-bottom">
-      <div>&copy; 2026 Wasim Ahamad Samani. Distributed under the MIT License.</div>
-      <div>Crafted with Swift & Kotlin. Zero tracking.</div>
+      <div>&copy; 2026 Wasim Ahamad Samani. MIT License.</div>
+      <div>Swift and Kotlin. No tracking.</div>
     </div>
   </footer>
 

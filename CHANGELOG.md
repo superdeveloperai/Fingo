@@ -2,7 +2,7 @@
 
 All notable changes are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [1.0.0] — first public release
+## [1.0.0] - first public release
 
 ### Added
 - Pair an Android phone with a Mac over Bluetooth Low Energy; the pairing code is never transmitted (ECDH + HMAC mutual proof).

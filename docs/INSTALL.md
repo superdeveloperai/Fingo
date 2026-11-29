@@ -30,10 +30,10 @@ Menu bar icon → Settings → **Unpair**, **Forget password**; quit Fingo; dele
 Requirements: Android 9 (API 28) or later, an enrolled fingerprint, Bluetooth LE.
 
 1. On the phone, download `Fingo-<version>-android.apk`.
-2. Open it. Android will ask to allow installs from your browser/files app — allow it for this install.
+2. Open it. Android will ask to allow installs from your browser or files app; allow it for this install.
 3. Open **Fingo** and allow the Bluetooth permission when asked.
 
-Check the APK's signature if you like: `apksigner verify --print-certs Fingo-<version>-android.apk` — all official releases carry the same signing certificate.
+Check the APK's signature if you like: `apksigner verify --print-certs Fingo-<version>-android.apk`. All official releases carry the same signing certificate.
 
 ### Uninstall (Android)
 
