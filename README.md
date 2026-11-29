@@ -3,108 +3,114 @@
 <div align="center">
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
-[![Platform](https://img.shields.io/badge/Platform-macOS%2015%2B%20%7C%20Android%209%2B-6366f1.svg)](#requirements)
+[![Platform](https://img.shields.io/badge/Platform-macOS%2015%2B%20%7C%20Android%209%2B-6366f1.svg)](#system-requirements)
 [![Release](https://img.shields.io/badge/Release-v1.0.0-10b981.svg)](https://github.com/superdeveloperai/Fingo/releases/tag/v1.0.0)
-[![Website](https://img.shields.io/badge/Website-Live%20Demo-06b6d4.svg)](https://superdeveloperai.github.io/Fingo/)
+[![Website](https://img.shields.io/badge/Website-Live%20Site-06b6d4.svg)](https://superdeveloperai.github.io/Fingo/)
+[![Support](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-Donate-yellow.svg)](https://buymeacoffee.com/wasimahamad)
 
-**Unlock your Mac with your Android phone's fingerprint sensor over Bluetooth Low Energy.**
+**Unlock your macOS computer with your Android fingerprint over Bluetooth Low Energy.**
 
-Touch your phone's fingerprint sensor to sign into macOS — instant, local, and zero cloud.
+Touch the fingerprint sensor on your phone to unlock your Mac. The system functions locally without cloud services or external servers.
 
 <br>
 
-<img src="docs/images/demo.gif" alt="Fingo demo animation: Mac menu bar and Android phone syncing and unlocking" width="620" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.4);">
+<img src="docs/images/demo.gif" alt="Fingo demonstration showing macOS menu bar app and Android phone interface" width="620">
 
 <br><br>
 
 [**Download for macOS (.dmg)**](https://github.com/superdeveloperai/Fingo/releases/latest) &nbsp;&bull;&nbsp;
 [**Download for Android (.apk)**](https://github.com/superdeveloperai/Fingo/releases/latest) &nbsp;&bull;&nbsp;
-[**Website & Live Demo**](https://superdeveloperai.github.io/Fingo/) &nbsp;&bull;&nbsp;
-[**Documentation**](docs/ARCHITECTURE.md)
+[**Live Website**](https://superdeveloperai.github.io/Fingo/) &nbsp;&bull;&nbsp;
+[**Documentation**](docs/ARCHITECTURE.md) &nbsp;&bull;&nbsp;
+[**Support Project**](https://buymeacoffee.com/wasimahamad)
 
 </div>
 
----
+___
 
-## Highlights
+## Key Capabilities
 
-- **Hardware-Backed Biometrics:** Every unlock request demands a fresh fingerprint prompt via Android `BiometricPrompt`. The ECDSA P-256 signing key resides in Android Keystore's StrongBox / TEE and cannot be exported.
-- **End-to-End Encrypted (AES-256-GCM):** All post-pairing Bluetooth Low Energy frames (challenges, responses, status, and artwork) are symmetrically encrypted with a per-pairing key. Cleartext post-pairing packets are rejected.
-- **Strictly Offline & Local:** Operates entirely peer-to-peer over BLE GATT. Zero internet connection, zero cloud infrastructure, zero telemetry, and no account creation required.
-- **Password Stays in macOS Keychain:** Your Mac login password never leaves your Mac's Keychain. Automated password submission occurs only while the display is confirmed to be actively locked and Accessibility privileges are granted.
-- **Configurable Proximity Gate:** Built-in RSSI signal thresholds (*Immediate*, *Nearby*, *Room*) prevent unintentional unlocks from afar.
-- **Native Platform Experience:** Built with SwiftUI utilizing macOS Liquid Glass surfaces on macOS 15+ and Jetpack Compose on Android 9+. Automatically detects your Mac model/finish and renders matching artwork on your phone.
+- **Hardware Biometric Security:** Each unlock requires live fingerprint authentication through the Android `BiometricPrompt` API. The ECDSA P-256 private key stays inside the Android Keystore hardware module (TEE or StrongBox) and cannot be exported.
+- **End-to-End Encryption:** The system encrypts all Bluetooth Low Energy communications after pairing using AES-256-GCM. Both devices reject unencrypted packets.
+- **Local Operation:** The software operates only over direct Bluetooth Low Energy connections. It requires no network connection, no external servers, and no user accounts.
+- **Protected Keychain Storage:** Your Mac login password stays in the macOS Keychain. The application inputs the password through Quartz events only when the screen is locked.
+- **Proximity Control:** Configurable signal strength thresholds (Immediate, Nearby, Room) block unlock requests from distant devices.
+- **Native User Interface:** The macOS application uses SwiftUI and Liquid Glass surfaces. The Android client uses Jetpack Compose and Material 3 design.
 
----
+___
 
-## Screenshots
+## User Interface
 
-| macOS Menu Bar | macOS Settings | First-Run Setup |
+| macOS Status Menu | macOS Settings | Initial Setup |
 |:---:|:---:|:---:|
-| <img src="docs/images/mac-popover.png" width="240" alt="macOS Menu Bar Popover"> | <img src="docs/images/mac-settings.png" width="240" alt="macOS Settings Panel"> | <img src="docs/images/mac-setup-welcome.png" width="240" alt="macOS First Run Welcome"> |
+| <img src="docs/images/mac-popover.png" width="240" alt="macOS Status Item Popover"> | <img src="docs/images/mac-settings.png" width="240" alt="macOS Settings View"> | <img src="docs/images/mac-setup-welcome.png" width="240" alt="macOS Setup Window"> |
 
-| Android Sensor Ready | Android Preferences | Pairing Screen |
+| Android Ready State | Android Preferences | Device Pairing |
 |:---:|:---:|:---:|
-| <img src="docs/images/android-ready-dark.png" width="200" alt="Android Sensor Ready"> | <img src="docs/images/android-settings-dark.png" width="200" alt="Android Settings"> | <img src="docs/images/android-setup-dark.png" width="200" alt="Android Pairing"> |
+| <img src="docs/images/android-ready-dark.png" width="200" alt="Android Sensor Ready State"> | <img src="docs/images/android-settings-dark.png" width="200" alt="Android Preferences Screen"> | <img src="docs/images/android-setup-dark.png" width="200" alt="Android Pairing Interface"> |
 
----
+___
 
-## How It Works
+## System Operation
 
 ```
-┌───────────────────────────┐                  BLE GATT (AES-256-GCM)         ┌──────────────────────────────┐
-│       Android Client      │ ◄─────────────────────────────────────────────► │         macOS Agent          │
-│                           │                                                 │                              │
-│ • Android Keystore (TEE)  │  1. Initiate Connection                         │ • CoreBluetooth Peripheral   │
-│ • ECDSA P-256 Keypair     │ ◄── 2. Encrypted Challenge (32-byte Nonce) ───  │ • Generates single-use Nonce │
-│ • BiometricPrompt Sensor  │                                                 │ • Checks RSSI Proximity Gate │
-│   (CryptoObject Sign)     │  3. Fingerprint Authenticates & Signs Payload   │ • Verifies ECDSA Signature   │
-│                           │ ── 4. Encrypted Signature Response ───────────► │ • Validates Lock State       │
-└───────────────────────────┘                                                 │ • Types Password via CGEvent │
-                                                                              └──────────────────────────────┘
++---------------------------+       BLE GATT (AES-256-GCM Encrypted)        +------------------------------+
+|      Android Client       | <===========================================> |         macOS Agent          |
+|                           |                                               |                              |
+| * Android Keystore (TEE)  |  1. Connect to Mac Peripheral                 | * CoreBluetooth Peripheral   |
+| * ECDSA P-256 Keypair     | <--- 2. Send 32-Byte Encrypted Nonce -------- | * Generates Single-Use Nonce |
+| * BiometricPrompt API     |                                               | * Verifies Signal RSSI Gate  |
+|   (Signs Challenge)       |  3. User Confirms Biometric Authentication    | * Validates ECDSA Signature  |
+|                           | ---- 4. Return Encrypted Signature Response-> | * Confirms Locked State      |
++---------------------------+                                               | * Enters Password (CGEvent)  |
+                                                                            +------------------------------+
 ```
 
-1. **One-Time Pairing (ECDH + HMAC):** The Mac presents a single-use 6-digit code. Both devices execute an elliptic-curve Diffie-Hellman handshake with mutual HMAC proofs without transmitting the pairing code over the air. A hardware-backed key is generated and an AES-256-GCM session key is derived.
-2. **Encrypted Challenge:** When unlocking, the Android app connects over BLE. The Mac responds with an encrypted 32-byte single-use nonce with a 20-second TTL.
-3. **Biometric Signature:** Android displays a native `BiometricPrompt`. Upon fingerprint confirmation, the hardware key signs `MACBIOUNLOCK-V1|<nonce>|<macId>|<timestamp>`, which is encrypted and returned to the Mac.
-4. **Verification & Unlock:** The Mac verifies the ECDSA signature, confirms Bluetooth RSSI proximity, verifies that the screen is locked, retrieves the user password from Keychain, and signs into the session.
+1. **Pairing Sequence:** The Mac displays a six-digit code. Both devices execute an Elliptic-Curve Diffie-Hellman (ECDH) exchange and verify mutual HMAC proofs. The pairing code is not sent across the air. Both devices derive a shared AES-256-GCM session key.
+2. **Challenge Request:** When you start the unlock flow on Android, the phone connects via Bluetooth. The Mac creates a single-use 32-byte cryptographic nonce that expires after 20 seconds.
+3. **Biometric Authorization:** The Android phone displays the system fingerprint prompt. When verified, the hardware key signs the payload `MACBIOUNLOCK-V1|<nonce>|<macId>|<timestamp>`. The client encrypts this response and transmits it to the Mac.
+4. **Signature Verification and Unlock:** The Mac decrypts the message, verifies the ECDSA signature against the pinned public key, checks the signal proximity, confirms the display is locked, reads the password from the Keychain, and signs in.
 
----
+___
 
-## Installation & Setup
+## System Requirements
 
-### Requirements
-- **macOS:** macOS 15.0 or newer (Apple Silicon M1-M4 & Intel universal binary).
-- **Android:** Android 9.0 (API 28) or newer with an enrolled biometric fingerprint sensor and Bluetooth LE.
+- **macOS:** macOS 15.0 or newer. Universal binary supports Apple Silicon (M1 through M4) and Intel processors.
+- **Android:** Android 9.0 (API level 28) or newer with an enrolled fingerprint sensor and Bluetooth Low Energy support.
 
-### Quick Install
+___
 
-| Platform | Download | Verification |
+## Installation
+
+### Binary Packages
+
+| Platform | Package File | Integrity Check |
 |:---|:---|:---|
 | **macOS** | [`Fingo-1.0.0-macOS.dmg`](https://github.com/superdeveloperai/Fingo/releases/latest) | `shasum -a 256 Fingo-1.0.0-macOS.dmg` |
 | **Android** | [`Fingo-1.0.0-android.apk`](https://github.com/superdeveloperai/Fingo/releases/latest) | `shasum -a 256 Fingo-1.0.0-android.apk` |
 
-> **Note for macOS:** The prebuilt disk image is ad-hoc signed for open-source distribution. If macOS Gatekeeper presents a prompt on initial launch, open **System Settings &rarr; Privacy & Security** and select **Open Anyway**, or execute:
-> ```bash
-> xattr -cr /Applications/Fingo.app
-> ```
+### macOS Security Gate Notice
+The prebuilt macOS application is ad-hoc signed for independent distribution. If macOS displays a verification prompt on initial launch, open **System Settings > Privacy & Security** and select **Open Anyway**, or run this command in Terminal:
 
----
+```bash
+xattr -cr /Applications/Fingo.app
+```
 
-## Security Model
+___
 
-Fingo is engineered around cryptographic defense-in-depth:
-- **Biometric Invalidation:** Android keys are registered with `setInvalidatedByBiometricEnrollment(true)`. Enrolling new fingerprints on the phone permanently invalidates the unlock key.
-- **Replay Protection:** Nonces are cryptographically random (`SecRandomCopyBytes`), strictly single-use, and expire after 20 seconds.
-- **Screen Lock Guard:** Keystroke injection via Quartz event taps is aborted if the display is not verified to be actively locked.
-- **Cold Boot & FileVault:** Operates as a user-space agent post-login. Initial cold-boot password entry is required by macOS design for FileVault decryption.
-- **Audit Logging:** All pairing events, challenge issuances, and unlock attempts are recorded in a local SHA-256 hash-chained log at `~/Library/Logs/MacBioUnlock/`.
+## Security Specifications
 
-For complete architectural details, see the [Security Model](docs/SECURITY-MODEL.md) and [Bluetooth Protocol Specification](docs/protocol.md).
+- **Key Invalidation on New Fingerprints:** Android hardware keys use `setInvalidatedByBiometricEnrollment(true)`. If a user registers a new fingerprint on the phone, the system invalidates the key immediately.
+- **Replay Protection:** Nonces use secure random bytes (`SecRandomCopyBytes`). They are valid for one attempt only and expire after 20 seconds.
+- **Display Lock Protection:** The macOS agent checks `CGSSessionScreenIsLocked`. Keystroke simulation does not run if the screen is already unlocked.
+- **Audit Log Trail:** The Mac agent writes an immutable SHA-256 hash-chained log to `~/Library/Logs/MacBioUnlock/`.
+- **Pre-Boot Limits:** The software runs as a user session agent. Cold boot and FileVault decryption require manual password entry by operating system design.
 
----
+For full architectural documentation, read the [Security Model Specification](docs/SECURITY-MODEL.md) and [Bluetooth Protocol Specification](docs/protocol.md).
 
-## Building from Source
+___
+
+## Build from Source
 
 ```bash
 git clone https://github.com/superdeveloperai/Fingo.git
@@ -112,22 +118,34 @@ cd Fingo
 ./scripts/release.sh
 ```
 
-Compiled deliverables and checksums will be generated in `dist/`. See [Building Guide](docs/BUILDING.md) for toolchain prerequisites.
+Build scripts generate verified artifacts in the `dist/` directory. Refer to [Build Documentation](docs/BUILDING.md) for required dependencies.
 
----
+___
 
-## Documentation
+## Technical Documentation
 
-- [Architecture & Data Flow](docs/ARCHITECTURE.md)
-- [Cryptographic Protocol Specification](docs/protocol.md)
-- [Security Model & Threat Assessment](docs/SECURITY-MODEL.md)
+- [Architecture Specification](docs/ARCHITECTURE.md)
+- [Bluetooth Wire Protocol](docs/protocol.md)
+- [Security Model and Threat Analysis](docs/SECURITY-MODEL.md)
 - [Installation Guide](docs/INSTALL.md)
-- [Usage & Settings](docs/USING.md)
-- [Accessibility & Compliance](docs/ACCESSIBILITY.md)
-- [Troubleshooting](docs/TROUBLESHOOTING.md)
+- [Operation and Configuration](docs/USING.md)
+- [Accessibility Guide](docs/ACCESSIBILITY.md)
+- [Troubleshooting Reference](docs/TROUBLESHOOTING.md)
 
----
+___
 
-## License & Attribution
+## Developer and Creator
 
-Distributed under the [MIT License](LICENSE). Copyright &copy; 2026 superdeveloperai.
+**Wasim Ahamad Samani**
+Sole Owner, Architect, and Lead Developer.
+
+- **LinkedIn:** [linkedin.com/in/wasim-ahamad-samani-584b25282](https://linkedin.com/in/wasim-ahamad-samani-584b25282)
+- **GitHub:** [github.com/superdeveloperai](https://github.com/superdeveloperai)
+- **Email:** [wahamad60@gmail.com](mailto:wahamad60@gmail.com)
+- **Support:** If this project helps your workflow, [Buy Me a Coffee](https://buymeacoffee.com/wasimahamad).
+
+___
+
+## License
+
+This project is licensed under the [MIT License](LICENSE). Copyright &copy; 2026 Wasim Ahamad Samani.
