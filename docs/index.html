@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Fingo — Unlock your Mac with your Android Fingerprint</title>
+  <meta name="description" content="Unlock your Mac using your Android phone's fingerprint sensor over Bluetooth Low Energy. End-to-end encrypted, zero cloud, hardware-backed biometric verification.">
+  <meta name="theme-color" content="#0d1117">
+  
+  <!-- Open Graph / Social -->
+  <meta property="og:title" content="Fingo — Unlock your Mac with your Android Fingerprint">
+  <meta property="og:description" content="Touch your phone's fingerprint sensor and your Mac signs you in. 100% local BLE, AES-256-GCM encrypted, zero cloud.">
+  <meta property="og:image" content="images/demo.gif">
+  <meta property="og:type" content="website">
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <style>
+    :root {
+      --bg: #07090e;
+      --bg-card: rgba(22, 27, 34, 0.65);
+      --bg-card-hover: rgba(30, 38, 49, 0.85);
+      --border: rgba(255, 255, 255, 0.1);
+      --border-accent: rgba(99, 102, 241, 0.4);
+      --text-main: #f0f6fc;
+      --text-muted: #8b949e;
+      --primary: #6366f1;
+      --primary-light: #818cf8;
+      --accent-glow: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.25) 0%, transparent 70%);
+      --emerald: #10b981;
+      --cyan: #06b6d4;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg);
+      color: var(--text-main);
+      line-height: 1.6;
+      overflow-x: hidden;
+      background-image: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(120, 119, 198, 0.3), transparent),
+        radial-gradient(circle at 10% 30%, rgba(99, 102, 241, 0.12), transparent 40%),
+        radial-gradient(circle at 90% 70%, rgba(6, 182, 212, 0.08), transparent 40%);
+    }
+
+    /* Navbar */
+    nav {
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      background: rgba(7, 9, 14, 0.75);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 2rem;
+    }
+
+    .nav-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      font-weight: 800;
+      font-size: 1.25rem;
+      color: #fff;
+      text-decoration: none;
+      letter-spacing: -0.02em;
+    }
+
+    .logo-badge {
+      font-size: 0.65rem;
+      padding: 0.2rem 0.5rem;
+      border-radius: 999px;
+      background: rgba(99, 102, 241, 0.2);
+      border: 1px solid rgba(99, 102, 241, 0.5);
+      color: var(--primary-light);
+      font-weight: 600;
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 1.75rem;
+      align-items: center;
+    }
+
+    .nav-links a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 500;
+      transition: color 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: #fff;
+    }
+
+    .nav-btn {
+      background: linear-gradient(135deg, #6366f1, #4f46e5);
+      color: #fff !important;
+      padding: 0.55rem 1.15rem;
+      border-radius: 10px;
+      font-weight: 600 !important;
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
+      transition: transform 0.2s, box-shadow 0.2s !important;
+    }
+
+    .nav-btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 6px 20px rgba(99, 102, 241, 0.5);
+    }
+
+    /* Hero Section */
+    .hero {
+      max-width: 1100px;
+      margin: 4rem auto 3rem;
+      padding: 0 1.5rem;
+      text-align: center;
+    }
+
+    .release-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 1rem;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      color: #34d399;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1.75rem;
+    }
+
+    .release-pill-pulse {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      box-shadow: 0 0 10px #10b981;
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.7); }
+      70% { transform: scale(1); box-shadow: 0 0 0 8px rgba(16, 185, 129, 0); }
+      100% { transform: scale(0.95); box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
+    }
+
+    h1 {
+      font-size: clamp(2.5rem, 6vw, 4.25rem);
+      font-weight: 800;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+      background: linear-gradient(180deg, #ffffff 30%, #94a3b8 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      font-size: clamp(1.1rem, 2vw, 1.35rem);
+      color: var(--text-muted);
+      max-width: 760px;
+      margin: 0 auto 2.5rem;
+      line-height: 1.6;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-bottom: 3.5rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.65rem;
+      padding: 0.85rem 1.65rem;
+      border-radius: 12px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #6366f1 0%, #4338ca 100%);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow: 0 8px 24px rgba(99, 102, 241, 0.35);
+    }
+
+    .btn-primary:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 12px 30px rgba(99, 102, 241, 0.5);
+    }
+
+    .btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: #fff;
+      border: 1px solid var(--border);
+      backdrop-filter: blur(10px);
+    }
+
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.25);
+      transform: translateY(-2px);
+    }
+
+    /* Demo Media Container */
+    .demo-frame {
+      position: relative;
+      max-width: 900px;
+      margin: 0 auto;
+      border-radius: 20px;
+      padding: 8px;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.15) 0%, rgba(255, 255, 255, 0.02) 100%);
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 80px rgba(99, 102, 241, 0.2);
+    }
+
+    .demo-frame img {
+      width: 100%;
+      height: auto;
+      border-radius: 14px;
+      display: block;
+      background: #000;
+    }
+
+    /* Grid Sections */
+    .section {
+      max-width: 1200px;
+      margin: 6rem auto;
+      padding: 0 1.5rem;
+    }
+
+    .section-header {
+      text-align: center;
+      margin-bottom: 3.5rem;
+    }
+
+    .section-title {
+      font-size: 2.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      margin-bottom: 0.75rem;
+    }
+
+    .section-subtitle {
+      color: var(--text-muted);
+      font-size: 1.1rem;
+      max-width: 650px;
+      margin: 0 auto;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2rem;
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      transition: all 0.3s ease;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, rgba(99, 102, 241, 0.6), transparent);
+      opacity: 0;
+      transition: opacity 0.3s ease;
+    }
+
+    .card:hover {
+      background: var(--bg-card-hover);
+      border-color: var(--border-accent);
+      transform: translateY(-4px);
+      box-shadow: 0 15px 35px -10px rgba(0, 0, 0, 0.5);
+    }
+
+    .card:hover::before {
+      opacity: 1;
+    }
+
+    .card-icon {
+      font-size: 1.75rem;
+      width: 52px;
+      height: 52px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 12px;
+      background: rgba(99, 102, 241, 0.15);
+      border: 1px solid rgba(99, 102, 241, 0.3);
+      color: var(--primary-light);
+      margin-bottom: 1.25rem;
+    }
+
+    .card h3 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      margin-bottom: 0.6rem;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    /* Screenshots Gallery */
+    .screenshots-tabs {
+      display: flex;
+      justify-content: center;
+      gap: 1rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .tab-btn {
+      padding: 0.5rem 1.25rem;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      color: var(--text-muted);
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn.active, .tab-btn:hover {
+      background: rgba(99, 102, 241, 0.2);
+      border-color: var(--primary-light);
+      color: #fff;
+    }
+
+    .gallery-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.5rem;
+      justify-items: center;
+    }
+
+    .gallery-item {
+      background: rgba(20, 24, 33, 0.6);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 1rem;
+      text-align: center;
+      transition: transform 0.2s;
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .gallery-item:hover {
+      transform: scale(1.02);
+      border-color: rgba(255, 255, 255, 0.2);
+    }
+
+    .gallery-item img {
+      width: 100%;
+      border-radius: 10px;
+      margin-bottom: 0.75rem;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+    }
+
+    .gallery-item span {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Protocol Sequence */
+    .protocol-box {
+      background: rgba(13, 17, 23, 0.8);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 2.5rem;
+      max-width: 900px;
+      margin: 0 auto;
+    }
+
+    .step-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 1.5rem;
+      position: relative;
+    }
+
+    .step-item {
+      display: flex;
+      gap: 1.5rem;
+      align-items: flex-start;
+    }
+
+    .step-num {
+      flex-shrink: 0;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #6366f1, #4338ca);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      box-shadow: 0 0 15px rgba(99, 102, 241, 0.5);
+    }
+
+    .step-content h4 {
+      font-size: 1.1rem;
+      font-weight: 700;
+      margin-bottom: 0.25rem;
+    }
+
+    .step-content p {
+      color: var(--text-muted);
+      font-size: 0.95rem;
+    }
+
+    /* Code Snippet */
+    .code-pill {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      background: rgba(0, 0, 0, 0.4);
+      padding: 0.2rem 0.5rem;
+      border-radius: 6px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #38bdf8;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--border);
+      background: rgba(7, 9, 14, 0.9);
+      padding: 3.5rem 1.5rem 2.5rem;
+      margin-top: 6rem;
+    }
+
+    .footer-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 2rem;
+      margin-bottom: 2.5rem;
+    }
+
+    .footer-col h5 {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 1rem;
+      color: #fff;
+    }
+
+    .footer-col ul {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+    }
+
+    .footer-col a {
+      color: var(--text-muted);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s;
+    }
+
+    .footer-col a:hover {
+      color: #fff;
+    }
+
+    .footer-bottom {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding-top: 1.5rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+
+    @media (max-width: 768px) {
+      .nav-links { display: none; }
+      .hero-actions { flex-direction: column; }
+      .footer-inner { flex-direction: column; }
+      .footer-bottom { flex-direction: column; gap: 0.5rem; text-align: center; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Navigation -->
+  <nav>
+    <div class="nav-inner">
+      <a href="#" class="logo">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="color: #818cf8;">
+          <path d="M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4"/>
+          <path d="M14 13.12c0 2.38 0 6.38-1 8.88"/>
+          <path d="M17.29 21.02c.12-.6.43-2.3.5-3.02"/>
+          <path d="M2 12a10 10 0 0 1 18-6"/>
+          <path d="M2 16h.01"/>
+          <path d="M21.8 16c.2-2 .131-5.354 0-6"/>
+          <path d="M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2"/>
+          <path d="M8.65 22c.21-.66.45-1.32.57-2"/>
+          <path d="M9 6.8a6 6 0 0 1 9 5.2v2"/>
+        </svg>
+        Fingo
+        <span class="logo-badge">v1.0.0</span>
+      </a>
+      <div class="nav-links">
+        <a href="#features">Features</a>
+        <a href="#screenshots">Screenshots</a>
+        <a href="#how-it-works">How It Works</a>
+        <a href="#security">Security</a>
+        <a href="https://github.com/superdeveloperai/Fingo" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/superdeveloperai/Fingo/releases/latest" class="nav-btn">Download</a>
+      </div>
+    </div>
+  </nav>
+
+  <!-- Hero -->
+  <header class="hero">
+    <div class="release-pill">
+      <div class="release-pill-pulse"></div>
+      Fingo v1.0.0 Release is Live
+    </div>
+    <h1>Unlock your Mac with your Android fingerprint.</h1>
+    <p>Pair once. Touch your phone's fingerprint sensor and your Mac signs you in — completely offline over Bluetooth Low Energy. Zero cloud, zero telemetry, hardware-backed keys.</p>
+    
+    <div class="hero-actions">
+      <a href="https://github.com/superdeveloperai/Fingo/releases/latest" class="btn btn-primary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Download for macOS (.dmg)
+      </a>
+      <a href="https://github.com/superdeveloperai/Fingo/releases/latest" class="btn btn-secondary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="2" width="14" height="20" rx="2" ry="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+        Download Android App (.apk)
+      </a>
+      <a href="https://github.com/superdeveloperai/Fingo" target="_blank" rel="noopener" class="btn btn-secondary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.37 0 0 5.37 0 12c0 5.31 3.435 9.795 8.205 11.385.6.105.825-.255.825-.57 0-.285-.015-1.23-.015-2.235-3.015.555-3.795-.735-4.035-1.41-.135-.345-.72-1.41-1.23-1.695-.42-.225-1.02-.78-.015-.795.945-.015 1.62.87 1.845 1.23 1.08 1.815 2.805 1.305 3.495.99.105-.78.42-1.305.765-1.605-2.67-.3-5.46-1.335-5.46-5.925 0-1.305.465-2.385 1.23-3.225-.12-.3-.54-1.53.12-3.18 0 0 1.005-.315 3.3 1.23.96-.27 1.98-.405 3-.405s2.04.135 3 .405c2.295-1.56 3.3-1.23 3.3-1.23.66 1.65.24 2.88.12 3.18.765.84 1.23 1.905 1.23 3.225 0 4.605-2.805 5.625-5.475 5.925.435.375.81 1.095.81 2.22 0 1.605-.015 2.895-.015 3.3 0 .315.225.69.825.57A12.02 12.02 0 0024 12c0-6.63-5.37-12-12-12z"/></svg>
+        Star on GitHub
+      </a>
+    </div>
+
+    <!-- Walkthrough GIF Frame -->
+    <div class="demo-frame">
+      <img src="images/demo.gif" alt="Fingo interactive demo animation: Mac menu bar and Android phone syncing and unlocking">
+    </div>
+  </header>
+
+  <!-- Features Section -->
+  <section class="section" id="features">
+    <div class="section-header">
+      <h2 class="section-title">Built with Apple Rigor & Android Freedom</h2>
+      <p class="section-subtitle">No compromise on security, privacy, or aesthetic finish.</p>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card">
+        <div class="card-icon">🔒</div>
+        <h3>Hardware-Backed Biometrics</h3>
+        <p>Every unlock requires live fingerprint authentication. The private signing key lives inside Android Keystore's StrongBox / TEE and is non-exportable.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">🛡️</div>
+        <h3>End-to-End Encrypted</h3>
+        <p>Post-pairing communication is encrypted with AES-256-GCM. Challenges, signatures, device artwork, and unlock tokens are shielded against BLE snooping.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">⚡</div>
+        <h3>100% Offline & Private</h3>
+        <p>Zero internet access, zero telemetry, zero servers. Operates strictly peer-to-peer over Bluetooth Low Energy (BLE) between your two devices.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">🔑</div>
+        <h3>Keychain & Lock Screen Gated</h3>
+        <p>Your Mac password never leaves the macOS Keychain. Keystrokes are submitted via Quartz event taps only when the display is verified to be actively locked.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">📍</div>
+        <h3>Proximity Enforcement</h3>
+        <p>Select your preferred RSSI signal threshold (<span class="code-pill">Right next to Mac</span>, <span class="code-pill">Nearby</span>, or <span class="code-pill">Room</span>) to prevent unlock requests from too far away.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-icon">🎨</div>
+        <h3>Native Platform Polish</h3>
+        <p>Crafted in SwiftUI with macOS 26/27 Liquid Glass surfaces and Jetpack Compose on Android. The phone even adapts its wallpaper and finish to match your Mac!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Screenshots -->
+  <section class="section" id="screenshots">
+    <div class="section-header">
+      <h2 class="section-title">Seamless Experience</h2>
+      <p class="section-subtitle">Designed to feel like a native Apple ecosystem feature for your Android device.</p>
+    </div>
+
+    <div class="gallery-grid">
+      <div class="gallery-item">
+        <img src="images/mac-popover.png" alt="macOS Menu Bar Popover">
+        <span>macOS Menu Bar Popover</span>
+      </div>
+      <div class="gallery-item">
+        <img src="images/mac-settings.png" alt="macOS Settings Panel">
+        <span>macOS Settings & Proximity</span>
+      </div>
+      <div class="gallery-item">
+        <img src="images/android-ready-dark.png" alt="Android Unlock Ready State">
+        <span>Android Sensor Ready</span>
+      </div>
+      <div class="gallery-item">
+        <img src="images/android-settings-dark.png" alt="Android Settings">
+        <span>Android Settings & Hardware Match</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- How It Works / Cryptographic Flow -->
+  <section class="section" id="how-it-works">
+    <div class="section-header">
+      <h2 class="section-title">How Fingo Unlocks</h2>
+      <p class="section-subtitle">A zero-knowledge cryptographic handshake inspired by FIDO2 / Passkey protocols.</p>
+    </div>
+
+    <div class="protocol-box">
+      <ul class="step-list">
+        <li class="step-item">
+          <div class="step-num">1</div>
+          <div class="step-content">
+            <h4>One-Time Out-of-Band Pairing</h4>
+            <p>The Mac displays a 6-digit code. Both devices execute an ECDH key exchange and HMAC verification without transmitting the code over the air. An AES-256-GCM session key is securely derived.</p>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">2</div>
+          <div class="step-content">
+            <h4>Encrypted Challenge Request</h4>
+            <p>When you open Fingo on Android, it initiates connection over BLE. The Mac returns an encrypted 32-byte single-use nonce bound to your Mac's unique ID with a 20-second TTL.</p>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">3</div>
+          <div class="step-content">
+            <h4>Biometric Authorization & Signature</h4>
+            <p>Android prompts for your fingerprint via <span class="code-pill">BiometricPrompt</span>. The hardware keystore signs the challenge using ECDSA P-256. The signature is encrypted and returned to the Mac.</p>
+          </div>
+        </li>
+        <li class="step-item">
+          <div class="step-num">4</div>
+          <div class="step-content">
+            <h4>Verification & Lock-Screen Execution</h4>
+            <p>The Mac verifies the signature, validates RSSI proximity, confirms the screen is locked, retrieves your password from Keychain, and signs you in instantaneously.</p>
+          </div>
+        </li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- Security Box -->
+  <section class="section" id="security">
+    <div class="section-header">
+      <h2 class="section-title">Security & Threat Model</h2>
+      <p class="section-subtitle">Full transparency on cryptographic design and platform boundaries.</p>
+    </div>
+
+    <div class="cards-grid">
+      <div class="card">
+        <h3>Tamper-Evident Audit Log</h3>
+        <p>Every pairing, challenge issue, unlock attempt, and proximity failure is recorded to a local SHA-256 hash-chained log located at <span class="code-pill">~/Library/Logs/MacBioUnlock/</span>.</p>
+      </div>
+
+      <div class="card">
+        <h3>New Fingerprint Invalidation</h3>
+        <p>The Android signing key is enrolled with <span class="code-pill">setInvalidatedByBiometricEnrollment(true)</span>. If an unauthorized fingerprint is added to your phone, the key is permanently destroyed.</p>
+      </div>
+
+      <div class="card">
+        <h3>No FileVault / Cold-Boot Bypass</h3>
+        <p>By design, Fingo runs as a user-level agent and never touches pre-boot EFI or FileVault encryption. Your initial password after reboot is always required.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer>
+    <div class="footer-inner">
+      <div class="footer-col">
+        <div class="logo" style="margin-bottom: 0.75rem;">Fingo</div>
+        <p style="color: var(--text-muted); font-size: 0.9rem; max-width: 280px;">Open-source biometric bridge between macOS and Android.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Downloads</h5>
+        <ul>
+          <li><a href="https://github.com/superdeveloperai/Fingo/releases/latest">macOS Disk Image (.dmg)</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/releases/latest">macOS Zip Bundle (.zip)</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/releases/latest">Android Release APK (.apk)</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/releases/latest">SHA256 Checksums</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Documentation</h5>
+        <ul>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/docs/ARCHITECTURE.md">Architecture</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/docs/SECURITY-MODEL.md">Security Model</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/docs/protocol.md">BLE Protocol</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/docs/INSTALL.md">Installation Guide</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/docs/TROUBLESHOOTING.md">Troubleshooting</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Project</h5>
+        <ul>
+          <li><a href="https://github.com/superdeveloperai/Fingo">GitHub Repository</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/issues">Report Issue</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/LICENSE">MIT License</a></li>
+          <li><a href="https://github.com/superdeveloperai/Fingo/blob/master/PRIVACY.md">Privacy Policy</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <div>&copy; 2026 Fingo Contributors. Distributed under the MIT License.</div>
+      <div>Crafted with Swift & Kotlin. Zero tracking.</div>
+    </div>
+  </footer>
+
+</body>
+</html>
