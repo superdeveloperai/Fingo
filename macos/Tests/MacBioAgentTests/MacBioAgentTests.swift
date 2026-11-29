@@ -1020,6 +1020,8 @@ final class MacBioAgentTests: XCTestCase {
                 throw KeychainError.unexpectedStatus(errSecInteractionNotAllowed)
             }
             func deletePublicKey(forDeviceId deviceId: String) throws {}
+            func saveChannelKey(_ key: Data, forDeviceId deviceId: String) throws {}
+            func loadChannelKey(forDeviceId deviceId: String) throws -> Data? { nil }
             func listPairedDeviceIds() throws -> [String] { [] }
             func revokeAllDevices() throws {}
             func saveLoginPassword(_ password: String) throws {}
@@ -1321,5 +1323,82 @@ final class MacBioAgentTests: XCTestCase {
         XCTAssertEqual(box.events[8].2, true)
         XCTAssertEqual(box.events[9].1, 0x24)
         XCTAssertEqual(box.events[9].2, false)
+    }
+}
+
+final class ChannelEncryptionTests: XCTestCase {
+    // Vector computed independently with Python `cryptography` AESGCM; the Kotlin test asserts the same value.
+    static let vectorKey = Data(0..<32)
+    static let vectorIV = Data(0..<12)
+    static let vectorPlain = Data(#"{"v":2,"type":"CHALLENGE_REQ"}"#.utf8)
+    static let vectorKid = "630dcd2966c43366"
+    static let vectorCipherB64 = "PCCgOf/X7jn5OOfuk9NaLsuXy3i1NRg5ZzWg1D8UcVmSxMOkwN8c7b86d6w4Fw=="
+
+    func testKnownAnswerVectorAndRoundTrip() throws {
+        XCTAssertEqual(ChannelCrypto.keyId(Self.vectorKey), Self.vectorKid)
+        let wire = try XCTUnwrap(ChannelCrypto.seal(Self.vectorPlain, key: Self.vectorKey, direction: .phoneToMac, iv: Self.vectorIV))
+        let obj = try XCTUnwrap(try JSONSerialization.jsonObject(with: wire) as? [String: Any])
+        XCTAssertEqual(obj["c"] as? String, Self.vectorCipherB64)
+        let env = try XCTUnwrap(ChannelCrypto.parse(wire))
+        XCTAssertEqual(ChannelCrypto.open(env, key: Self.vectorKey, direction: .phoneToMac), Self.vectorPlain)
+        XCTAssertNil(ChannelCrypto.open(env, key: Self.vectorKey, direction: .macToPhone), "wrong direction must fail (no reflection)")
+        var bad = env.sealed; bad[0] ^= 1
+        XCTAssertNil(ChannelCrypto.open(.init(kid: env.kid, iv: env.iv, sealed: bad), key: Self.vectorKey, direction: .phoneToMac))
+    }
+
+    private func pairedVerifier() throws -> (PasskeyVerifier, InMemoryKeyStorage, Data, P256.Signing.PrivateKey) {
+        let storage = InMemoryKeyStorage(macId: "mac-enc-001")
+        let verifier = try PasskeyVerifier(storage: storage, requireRSSI: false)
+        let identity = P256.Signing.PrivateKey()
+        _ = try verifier.startPairing(ttlSeconds: 60, fixedCode: "654321")
+        let r = try performClientPairingV2(verifier: verifier, deviceId: "pixel-9", identityKey: identity, code: "654321")
+        XCTAssertEqual(r.ack.status, "PAIRED")
+        let k = try XCTUnwrap(try storage.loadChannelKey(forDeviceId: "pixel-9"))
+        return (verifier, storage, k, identity)
+    }
+
+    func testEncryptedUnlockFlowAndCleartextRefused() throws {
+        let (verifier, _, key, identity) = try pairedVerifier()
+        // cleartext challenge request / auth / icon request are refused
+        for body in [#"{"v":2,"type":"CHALLENGE_REQ"}"#, #"{"v":2,"type":"AUTH_RESP"}"#, #"{"type":"ICON_REQ","iconId":"x"}"#] {
+            let r = try XCTUnwrap(verifier.processSecureData(Data(body.utf8)))
+            XCTAssertEqual(try JSONDecoder().decode(AuthStatus.self, from: r).errorCode, ProtocolErrorCode.encryptionRequired.rawValue)
+        }
+        // encrypted challenge request -> encrypted challenge (m2p)
+        let req = try XCTUnwrap(ChannelCrypto.seal(Data(#"{"v":2,"type":"CHALLENGE_REQ"}"#.utf8), key: key, direction: .phoneToMac))
+        let resp = try XCTUnwrap(verifier.processSecureData(req))
+        XCTAssertNil(try? JSONDecoder().decode(ChallengeMessage.self, from: resp), "reply must not be plaintext")
+        let plain = try XCTUnwrap(ChannelCrypto.open(try XCTUnwrap(ChannelCrypto.parse(resp)), key: key, direction: .macToPhone))
+        let ch = try JSONDecoder().decode(ChallengeMessage.self, from: plain)
+        // sign and unlock over the encrypted channel
+        let sig = try identity.signature(for: PasskeyVerifier.canonicalPayload(nonceB64: ch.nonceB64, macId: ch.macId, timestamp: ch.timestamp))
+        let auth = AuthResponse(deviceId: "pixel-9", nonceB64: ch.nonceB64, timestamp: ch.timestamp, signatureDerB64: sig.derRepresentation.base64EncodedString())
+        let authWire = try XCTUnwrap(ChannelCrypto.seal(try JSONEncoder().encode(auth), key: key, direction: .phoneToMac))
+        let st = try XCTUnwrap(verifier.processSecureData(authWire))
+        let stPlain = try XCTUnwrap(ChannelCrypto.open(try XCTUnwrap(ChannelCrypto.parse(st)), key: key, direction: .macToPhone))
+        XCTAssertEqual(try JSONDecoder().decode(AuthStatus.self, from: stPlain).status, "UNLOCKED")
+    }
+
+    func testTamperedOrUnknownOrReflectedEnvelopesGetNoUsefulAnswer() throws {
+        let (verifier, _, key, _) = try pairedVerifier()
+        let good = try XCTUnwrap(ChannelCrypto.seal(Data(#"{"v":2,"type":"CHALLENGE_REQ"}"#.utf8), key: key, direction: .phoneToMac))
+        var o = try XCTUnwrap(try JSONSerialization.jsonObject(with: good) as? [String: Any])
+        var c = try XCTUnwrap(Data(base64Encoded: o["c"] as! String)); c[2] ^= 1
+        o["c"] = c.base64EncodedString()
+        XCTAssertNil(verifier.processSecureData(try JSONSerialization.data(withJSONObject: o)), "tampered ciphertext")
+        let reflected = try XCTUnwrap(ChannelCrypto.seal(Data(#"{"v":2,"type":"CHALLENGE_REQ"}"#.utf8), key: key, direction: .macToPhone))
+        XCTAssertNil(verifier.processSecureData(reflected), "wrong direction")
+        let other = try XCTUnwrap(ChannelCrypto.seal(Data(#"{"v":2,"type":"CHALLENGE_REQ"}"#.utf8), key: Data(repeating: 7, count: 32), direction: .phoneToMac))
+        let r = try XCTUnwrap(verifier.processSecureData(other))
+        XCTAssertEqual(try JSONDecoder().decode(AuthStatus.self, from: r).reason, "unknown_channel")
+    }
+
+    func testRevokedDeviceKeyIsGoneAndStopsWorking() throws {
+        let (verifier, storage, key, _) = try pairedVerifier()
+        try verifier.revokeDevice("pixel-9")
+        XCTAssertNil(try storage.loadChannelKey(forDeviceId: "pixel-9"))
+        let req = try XCTUnwrap(ChannelCrypto.seal(Data(#"{"v":2,"type":"CHALLENGE_REQ"}"#.utf8), key: key, direction: .phoneToMac))
+        let r = try XCTUnwrap(verifier.processSecureData(req))
+        XCTAssertEqual(try JSONDecoder().decode(AuthStatus.self, from: r).reason, "unknown_channel")
     }
 }

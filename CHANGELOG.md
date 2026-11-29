@@ -14,5 +14,6 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 - Plain-language status and error messages on both sides.
 
 ### Security
+- AES-256-GCM encryption of all post-pairing Bluetooth traffic (challenge, signature, status, picture) with a per-pairing key; cleartext is refused on both sides. Phones paired before this must pair again.
 - No third-party dependencies in the Mac app; no network permission on Android.
 - Known limitations are documented in [docs/SECURITY-MODEL.md](docs/SECURITY-MODEL.md).

@@ -408,7 +408,7 @@ public final class BLEPeripheralService: NSObject, CBPeripheralManagerDelegate, 
         let rssi = rssiProvider?(centralId)
 
         for data in payloads {
-            if let responsePayload = verifier.processIncomingData(data, rssi: rssi) {
+            if let responsePayload = verifier.processSecureData(data, rssi: rssi) {
                 enqueueOrSendNotification(responsePayload, toCentralId: centralId, on: peripheral)
             }
         }

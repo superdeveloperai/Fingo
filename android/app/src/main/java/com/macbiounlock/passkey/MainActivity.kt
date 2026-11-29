@@ -274,6 +274,7 @@ internal fun friendlyDenied(reason: String?): String = when (reason) {
     "password_not_set" -> "Add your Mac password in Fingo on your Mac first."
     "touch_id_required" -> "Confirm Touch ID on your Mac, then try again."
     "secure_input_active" -> "A secure field is active on your Mac. Try again in a moment."
+    "unknown_channel", "encryption_required" -> "This phone and your Mac need to pair again to turn on encryption."
     "unpaired_device", "device_revoked" -> "This phone isn't paired with the Mac anymore. Pair it again."
     "auth_locked" -> "Too many wrong tries. Wait a minute, then try again."
     "rate_limited" -> "Too many requests. Wait a minute, then try again."
@@ -482,6 +483,7 @@ internal fun MacBioUnlockScreen(
         val targetId = pinnedMacId
         if (!targetId.isNullOrBlank()) {
             BiometricKeyManager(BiometricKeyManager.aliasForMac(targetId)).deleteKeyPair()
+            AndroidChannelKeys(context).delete(targetId)
             val updated = PairedMacStoreCodec.removeByMacId(pairedMacs, targetId)
             pairedMacs = updated
             val fallbackNext = updated.firstOrNull()

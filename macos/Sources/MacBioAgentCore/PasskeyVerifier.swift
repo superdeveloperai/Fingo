@@ -711,6 +711,7 @@ public final class PasskeyVerifier: @unchecked Sendable {
                 attested: attested,
                 attestationSummary: request.keyAttestationSummary
             )
+            try storage.saveChannelKey(ChannelCrypto.deriveKey(from: kPair), forDeviceId: trimmedDeviceId)
             pairingSession = nil
             pendingHandshakes.removeAll()
             let stateCb = _onPairingStateChanged
@@ -1018,6 +1019,54 @@ public final class PasskeyVerifier: @unchecked Sendable {
         lock.unlock()
         auditLogger.record(event: .deviceRevoked, macId: macId, reason: "all_devices_revoked")
         devicesCb?()
+    }
+
+    // MARK: - Encrypted channel
+
+    private func channelKey(forKid kid: String) -> (deviceId: String, key: Data)? {
+        for id in (try? storage.listPairedDeviceIds()) ?? [] {
+            if let k = try? storage.loadChannelKey(forDeviceId: id), ChannelCrypto.keyId(k) == kid { return (id, k) }
+        }
+        return nil
+    }
+
+    private func clearRefusal(_ reason: String, _ code: ProtocolErrorCode) -> Data? {
+        try? JSONEncoder().encode(AuthStatus(status: "DENIED", reason: reason, errorCode: code.rawValue))
+    }
+
+    /// Entry point for bytes arriving over Bluetooth. Only the two pairing messages may be cleartext (they carry public
+    /// values and proofs only); everything else must be an AES-GCM envelope from a paired phone. Replies are encrypted
+    /// with the same key. `processIncomingData` below is the plaintext pipeline that runs after decryption.
+    public func processSecureData(_ data: Data, rssi: Int? = nil) -> Data? {
+        if let env = ChannelCrypto.parse(data) {
+            guard let (_, key) = channelKey(forKid: env.kid) else {
+                auditLogger.record(event: .unlockDenied, macId: macId, reason: "unknown_channel_key")
+                return clearRefusal("unknown_channel", .encryptionRequired)
+            }
+            guard let inner = ChannelCrypto.open(env, key: key, direction: .phoneToMac) else {
+                auditLogger.record(event: .unlockDenied, macId: macId, reason: "channel_decrypt_failed")
+                return nil   // forged/corrupted: say nothing
+            }
+            let icon = iconResponse(for: inner)
+            if icon.isIconRequest {
+                return icon.response.flatMap { ChannelCrypto.seal($0, key: key, direction: .macToPhone, binary: true) }
+            }
+            guard let out = processIncomingData(inner, rssi: rssi) else { return nil }
+            return ChannelCrypto.seal(out, key: key, direction: .macToPhone)
+        }
+        guard let obj = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any],
+              let type = obj["type"] as? String, type == "PAIR_INIT" || type == "PAIR_CONFIRM" else {
+            auditLogger.record(event: .unlockDenied, macId: macId, reason: "cleartext_refused")
+            return clearRefusal("encryption_required", .encryptionRequired)
+        }
+        guard let out = processIncomingData(data, rssi: rssi) else { return nil }
+        // A successful pairing ack is already encrypted: it carries the Mac's description.
+        if type == "PAIR_CONFIRM", let o = (try? JSONSerialization.jsonObject(with: out)) as? [String: Any], o["status"] as? String == "PAIRED",
+           let did = (obj["deviceId"] as? String)?.trimmingCharacters(in: .whitespacesAndNewlines),
+           let key = try? storage.loadChannelKey(forDeviceId: did) {
+            return ChannelCrypto.seal(out, key: key, direction: .macToPhone) ?? out
+        }
+        return out
     }
 
     public func processIncomingData(_ data: Data, rssi: Int? = nil) -> Data? {

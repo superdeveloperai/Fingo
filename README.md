@@ -59,12 +59,13 @@ Step-by-step guides: [Install](docs/INSTALL.md) · [Using Fingo](docs/USING.md) 
 Fingo is built so that a stolen phone, a sniffed Bluetooth session, or a replayed message cannot unlock your Mac:
 
 - ECDSA P-256 signatures from a hardware-backed, fingerprint-gated, attested key (invalidated if fingerprints change)
+- Everything after pairing is **AES-256-GCM encrypted** with a per-pairing key (Android Keystore on the phone, Keychain on the Mac); cleartext is refused
 - Single-use 20-second challenges bound to the Mac's identity; the phone refuses any other Mac
 - Pairing code never transmitted (ECDH + HMAC), brute-force lockout, rate limits, replay protection
 - Proximity check; real unlock only while the screen is locked; tamper-evident audit log
 - No third-party dependencies in the Mac app
 
-**It is not magic and it has not been independently audited.** The Bluetooth messages are signed and single-use but not encrypted, and the design cannot stop someone who can both hold your unlocked phone *and* use your fingerprint. Read the honest threat model in [SECURITY-MODEL.md](docs/SECURITY-MODEL.md) before relying on it, and report issues privately via [SECURITY.md](SECURITY.md).
+**It is not magic and it has not been independently audited.** Advertising and a stable key identifier remain visible, the channel has no forward secrecy yet, and the design cannot stop someone who can both hold your unlocked phone *and* use your fingerprint. Read the honest threat model in [SECURITY-MODEL.md](docs/SECURITY-MODEL.md) before relying on it, and report issues privately via [SECURITY.md](SECURITY.md).
 
 ## Privacy
 

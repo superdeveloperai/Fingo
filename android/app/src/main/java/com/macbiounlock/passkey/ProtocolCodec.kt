@@ -278,7 +278,7 @@ object PairingSessionCrypto {
         return MessageDigest.isEqual(provided, expected)
     }
 
-    private fun hkdfSha256(ikm: ByteArray, salt: ByteArray, info: ByteArray): ByteArray {
+    internal fun hkdfSha256(ikm: ByteArray, salt: ByteArray, info: ByteArray): ByteArray {
         val prk = hmacSha256(salt, ikm)
         val mac = Mac.getInstance("HmacSHA256")
         mac.init(SecretKeySpec(prk, "HmacSHA256"))

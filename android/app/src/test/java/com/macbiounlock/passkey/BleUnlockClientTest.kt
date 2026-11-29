@@ -21,6 +21,7 @@ class BleUnlockClientTest {
     fun startScanFailsGracefullyWithoutBluetoothServiceOrPermission() {
         val dispatched = mutableListOf<() -> Unit>()
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> dispatched.add(block); block() }
         )
@@ -40,6 +41,7 @@ class BleUnlockClientTest {
     @Test
     fun submitAuthResponseWhenDisconnectedDispatchesError() {
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> block() }
         )
@@ -60,6 +62,7 @@ class BleUnlockClientTest {
     fun handleIncomingBytesReassembles20ByteChunksAndDeliversChallenge() {
         val states = mutableListOf<BleFlowState>()
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> block() }
         )
@@ -91,6 +94,7 @@ class BleUnlockClientTest {
     @Test
     fun challengeFromRogueMacIdIsRejectedBeforeDeliveringToBiometricPrompt() {
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> block() }
         )
@@ -114,6 +118,7 @@ class BleUnlockClientTest {
     @Test
     fun handleIncomingBytesRejectsNonJsonOversizedDeepNestedAndUnmatchedFramesWithErrors() {
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> block() }
         )
@@ -153,6 +158,7 @@ class BleUnlockClientTest {
     @Test
     fun pairAckPairedWithoutMacProofIsRejectedBySecurityCheck() {
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> block() }
         )
@@ -174,6 +180,7 @@ class BleUnlockClientTest {
     fun transientDisconnectRetriesUpToMaxAndRefusesRetryAfterFinalAuthSent() {
         val scheduled = mutableListOf<Pair<Long, Runnable>>()
         val client = BleUnlockClient(
+            requireEncryption = false,
             context = FakeContextWithoutBluetooth(),
             dispatchToMain = { block -> block() },
             scheduleDelayed = { delay, r -> scheduled.add(delay to r) },

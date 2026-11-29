@@ -10,6 +10,8 @@
 
 **"Keychain error -25293 / -25244".** The Keychain items were created by an older copy of Fingo that macOS now treats as a different app. Unpair in the app, then pair again; if it persists, delete the items named `com.macbiounlock.agent` in *Keychain Access* and set Fingo up again.
 
+**"Pair again to turn on encryption".** This phone was paired with an older version that had no encryption key. Phone: Settings → Pair again; Mac: menu bar → Pair a phone.
+
 **Unlock says "Already unlocked".** The Mac wasn't locked, so Fingo (deliberately) typed nothing.
 
 **Unlock says "Move closer" / "too far".** Choose a larger distance in Settings (*Nearby* → *In the room*).

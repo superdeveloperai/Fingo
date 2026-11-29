@@ -41,6 +41,8 @@ public protocol KeyStorage: AnyObject, Sendable {
     ) throws
     func loadPublicKey(forDeviceId deviceId: String) throws -> Data?
     func deletePublicKey(forDeviceId deviceId: String) throws
+    func saveChannelKey(_ key: Data, forDeviceId deviceId: String) throws
+    func loadChannelKey(forDeviceId deviceId: String) throws -> Data?
     func listPairedDeviceIds() throws -> [String]
     func listPairedDeviceMetadata() throws -> [PairedDeviceMetadata]
     func markDeviceUsed(_ deviceId: String, at date: Date) throws
@@ -132,6 +134,7 @@ public final class KeychainHelper: KeyStorage, @unchecked Sendable {
     private static let publicKeyAccountPrefix = "pubkey:"
     private static let publicKeyMacAccountPrefix = "pubkey-mac:"
     private static let publicKeyMetaAccountPrefix = "pubkey-meta:"
+    private static let channelKeyAccountPrefix = "channel-key:"
     private static let loginPasswordAccount = "mac-login-password"
     private static let macIdAccount = "mac-host-id"
     private static let integrityKeyAccount = "mac-key-integrity-secret"
@@ -250,6 +253,19 @@ public final class KeychainHelper: KeyStorage, @unchecked Sendable {
         return keyData
     }
 
+    public func saveChannelKey(_ key: Data, forDeviceId deviceId: String) throws {
+        lock.lock()
+        defer { lock.unlock() }
+        try upsertItemLocked(data: key, account: Self.channelKeyAccountPrefix + deviceId, applyAccessACL: useStrictAccessACL)
+    }
+
+    public func loadChannelKey(forDeviceId deviceId: String) throws -> Data? {
+        lock.lock()
+        defer { lock.unlock() }
+        guard let k = try fetchItemLocked(account: Self.channelKeyAccountPrefix + deviceId), k.count == 32 else { return nil }
+        return k
+    }
+
     public func deletePublicKey(forDeviceId deviceId: String) throws {
         lock.lock()
         defer { lock.unlock() }
@@ -258,7 +274,7 @@ public final class KeychainHelper: KeyStorage, @unchecked Sendable {
         if existed {
             recordRevokedDevicesLocked([deviceId])
         }
-        for account in [Self.publicKeyAccountPrefix, Self.publicKeyMacAccountPrefix, Self.publicKeyMetaAccountPrefix] {
+        for account in [Self.publicKeyAccountPrefix, Self.publicKeyMacAccountPrefix, Self.publicKeyMetaAccountPrefix, Self.channelKeyAccountPrefix] {
             try deleteItemBestEffortLocked(account: account + deviceId)
         }
     }
@@ -323,7 +339,7 @@ public final class KeychainHelper: KeyStorage, @unchecked Sendable {
             recordRevokedDevicesLocked(existingIds)
         }
         for deviceId in existingIds {
-            for account in [Self.publicKeyAccountPrefix, Self.publicKeyMacAccountPrefix, Self.publicKeyMetaAccountPrefix] {
+            for account in [Self.publicKeyAccountPrefix, Self.publicKeyMacAccountPrefix, Self.publicKeyMetaAccountPrefix, Self.channelKeyAccountPrefix] {
                 try deleteItemBestEffortLocked(account: account + deviceId)
             }
         }
@@ -658,6 +674,7 @@ public final class InMemoryKeyStorage: KeyStorage, @unchecked Sendable {
     private var publicKeys: [String: Data] = [:]
     private var integrityTags: [String: Data] = [:]
     private var metadata: [String: PairedDeviceMetadata] = [:]
+    private var channelKeys: [String: Data] = [:]
     private var revokedDevices: Set<String> = []
     private let integrityKey: SymmetricKey
     private var password: String?
@@ -746,9 +763,20 @@ public final class InMemoryKeyStorage: KeyStorage, @unchecked Sendable {
         publicKeys[deviceId] = replacement
     }
 
+    public func saveChannelKey(_ key: Data, forDeviceId deviceId: String) throws {
+        lock.lock(); defer { lock.unlock() }
+        channelKeys[deviceId] = key
+    }
+
+    public func loadChannelKey(forDeviceId deviceId: String) throws -> Data? {
+        lock.lock(); defer { lock.unlock() }
+        return channelKeys[deviceId]
+    }
+
     public func deletePublicKey(forDeviceId deviceId: String) throws {
         lock.lock()
         defer { lock.unlock() }
+        channelKeys.removeValue(forKey: deviceId)
         if publicKeys.removeValue(forKey: deviceId) != nil {
             revokedDevices.insert(deviceId)
         }
@@ -798,6 +826,7 @@ public final class InMemoryKeyStorage: KeyStorage, @unchecked Sendable {
         publicKeys.removeAll()
         integrityTags.removeAll()
         metadata.removeAll()
+        channelKeys.removeAll()
     }
 
     public func saveLoginPassword(_ password: String) throws {

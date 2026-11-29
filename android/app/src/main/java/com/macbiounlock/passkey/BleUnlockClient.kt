@@ -45,7 +45,10 @@ class BleUnlockClient(
     private val context: Context,
     private val dispatchToMain: ((() -> Unit) -> Unit)? = null,
     private val scheduleDelayed: ((Long, Runnable) -> Unit)? = null,
-    private val cancelScheduled: ((Runnable) -> Unit)? = null
+    private val cancelScheduled: ((Runnable) -> Unit)? = null,
+    /** Production always encrypts; unit tests that feed cleartext frames switch this off. */
+    private val requireEncryption: Boolean = true,
+    private val channelKeys: ChannelKeyLookup = AndroidChannelKeys(context)
 ) {
     companion object {
         private val SERVICE_UUID = UUID.fromString(ProtocolCodec.SERVICE_UUID)
@@ -73,13 +76,24 @@ class BleUnlockClient(
         var pairSessionIdB64: String? = null,
         var macId: String? = null,
         var macEphX963B64: String? = null,
-        var identityPubX963B64: String? = null
+        var identityPubX963B64: String? = null,
+        var channelKey: ByteArray? = null
     ) {
         fun scrub() {
             pairingCode = ""
+            channelKey?.fill(0)
+            channelKey = null
             derivedKey?.fill(0)
             derivedKey = null
         }
+    }
+
+    /** Encrypts an outgoing post-pairing message with the paired Mac's channel key (cleartext only when encryption is switched off). */
+    private fun sealOut(plain: ByteArray): ByteArray? {
+        if (!requireEncryption) return plain
+        val mac = synchronized(stateLock) { expectedMacId } ?: return null
+        val (key, kid) = channelKeys.get(mac) ?: return null
+        return ChannelCrypto.seal(plain, key, kid, ChannelCrypto.Dir.P2M)
     }
 
     private val mainHandler: Handler? by lazy {
@@ -371,6 +385,11 @@ class BleUnlockClient(
         onStatus: (AuthStatus) -> Unit,
         onError: (String) -> Unit
     ) {
+        if (requireEncryption && (expectedMacId.isNullOrBlank() || channelKeys.get(expectedMacId.trim()) == null)) {
+            updateState(BleFlowState.ERROR, "Encryption key missing")
+            postMain { onError("Pair again to turn on encryption for this Mac.") }
+            return
+        }
         synchronized(stateLock) {
             resetCallbacksLocked()
             this.activeOperationKind = OperationKind.UNLOCK
@@ -382,7 +401,7 @@ class BleUnlockClient(
             this.onChallengeReceived = onChallenge
             this.onAuthStatus = onStatus
             this.onError = onError
-            this.pendingWritePayload = ProtocolCodec.encodeChallengeRequest()
+            this.pendingWritePayload = sealOut(ProtocolCodec.encodeChallengeRequest())
         }
         updateState(BleFlowState.CONNECTING, "Connecting to Mac...")
         connectGatt(device)
@@ -434,7 +453,8 @@ class BleUnlockClient(
         }
         updateState(BleFlowState.SENDING_AUTH, "Sending signed AUTH_RESP...")
         scheduleOperationTimeout()
-        val payload = ProtocolCodec.encodeAuthResponse(authResponse)
+        val payload = sealOut(ProtocolCodec.encodeAuthResponse(authResponse))
+        if (payload == null) { failAndDisconnect("Encryption key missing. Pair again."); return }
         enqueueGattWriteOrFail(payload, "Failed to write signed authentication response.")
     }
 
@@ -577,7 +597,7 @@ class BleUnlockClient(
                 val nextAttempt = retryAttempt
                 // Restore initial request payload for retry
                 pendingWritePayload = when (op) {
-                    OperationKind.UNLOCK -> ProtocolCodec.encodeChallengeRequest()
+                    OperationKind.UNLOCK -> sealOut(ProtocolCodec.encodeChallengeRequest())
                     OperationKind.PAIR -> activePairing?.let { hs ->
                         ProtocolCodec.encodePairInit(
                             PairInitRequest(
@@ -891,9 +911,13 @@ class BleUnlockClient(
         if (look == null || id == null || gatt == null || char == null || iconPolicy?.invoke(look) != true) {
             disconnect(); return
         }
-        synchronized(stateLock) { iconRx = MacIconReceiver(id); iconId = id }
+        val chan = channelKeyForCurrentPeer()
+        val req = """{"v":2,"type":"ICON_REQ","iconId":"$id"}""".toByteArray()
+        val wire = if (chan != null) ChannelCrypto.seal(req, chan.first, chan.second, ChannelCrypto.Dir.P2M) else if (requireEncryption) null else req
+        if (wire == null) { disconnect(); return }
+        synchronized(stateLock) { iconRx = MacIconReceiver(id, channel = chan); iconId = id }
         postDelayedTask(45_000L, iconTimeout)
-        val ok = writeCharacteristicCompat(gatt, char, """{"v":2,"type":"ICON_REQ","iconId":"$id"}""".toByteArray())
+        val ok = writeCharacteristicCompat(gatt, char, wire)
         if (!ok) abortIconFetch()
     }
 
@@ -1003,7 +1027,44 @@ class BleUnlockClient(
         handleCompleteMessage(complete)
     }
 
+    /** Channel key of the peer we are talking to: the one just negotiated while pairing, else the paired Mac's stored key. */
+    @Volatile private var lastChannelMacId: String? = null
+
+    private fun channelKeyForCurrentPeer(): Pair<java.security.Key, String>? {
+        val (hs, mac) = synchronized(stateLock) { activePairing to expectedMacId }
+        hs?.channelKey?.let { return javax.crypto.spec.SecretKeySpec(it, "AES") to ChannelCrypto.keyId(it) }
+        return (mac ?: lastChannelMacId)?.let { channelKeys.get(it) }
+    }
+
+    /** Decrypts an incoming frame; only refusals and the first pairing messages may arrive in the clear. */
     private fun handleCompleteMessage(bytes: ByteArray) {
+        val env = ChannelCrypto.parse(bytes)
+        if (env != null) {
+            val chan = channelKeyForCurrentPeer()
+            if (chan == null || chan.second != env.kid) { failAndDisconnect("The Mac used an unknown encryption key. Pair again."); return }
+            val plain = ChannelCrypto.open(env, chan.first, ChannelCrypto.Dir.M2P)
+            if (plain == null) { failAndDisconnect("Could not verify the Mac's encrypted reply."); return }
+            handlePlainMessage(plain)
+            return
+        }
+        if (requireEncryption && !cleartextAllowed(bytes)) {
+            failAndDisconnect("Refused an unencrypted reply from the Mac.")
+            return
+        }
+        handlePlainMessage(bytes)
+    }
+
+    private fun cleartextAllowed(bytes: ByteArray): Boolean = runCatching {
+        when (val m = ProtocolCodec.decodeIncomingMessage(bytes)) {
+            is IncomingProtocolMessage.PairChallengeMsg -> synchronized(stateLock) { activePairing != null }
+            is IncomingProtocolMessage.PairAckMsg -> m.ack.status != "PAIRED"
+            is IncomingProtocolMessage.AuthStatusMsg ->
+                m.authStatus.status == "DENIED" && m.authStatus.reason in setOf("unknown_channel", "encryption_required")
+            else -> false
+        }
+    }.getOrDefault(false)
+
+    private fun handlePlainMessage(bytes: ByteArray) {
         try {
             when (val msg = ProtocolCodec.decodeIncomingMessage(bytes)) {
                 is IncomingProtocolMessage.PairChallengeMsg -> {
@@ -1080,6 +1141,7 @@ class BleUnlockClient(
             synchronized(stateLock) {
                 handshake.pairingCode = ""
                 handshake.derivedKey = kPair
+                handshake.channelKey = ChannelCrypto.deriveKey(kPair)
                 handshake.pairSessionIdB64 = challenge.pairSessionIdB64
                 handshake.macId = challenge.macId
                 handshake.macEphX963B64 = challenge.macEphemeralX963B64
@@ -1142,6 +1204,16 @@ class BleUnlockClient(
                     macEphemeralX963B64 = macEph,
                     publicKeyX963B64 = idPub
                 )
+            if (verified) {
+                val ck = handshake?.channelKey
+                val stored = ck != null && runCatching { (channelKeys as? AndroidChannelKeys)?.put(ack.macId, ck) }.isSuccess
+                if (stored) lastChannelMacId = ack.macId
+                if (!stored && requireEncryption) {
+                    handshake?.scrub()
+                    failAndDisconnect("Could not store the encryption key.")
+                    return
+                }
+            }
             handshake?.scrub()
             if (!verified) {
                 updateState(BleFlowState.ERROR, "Mac failed pairing proof")

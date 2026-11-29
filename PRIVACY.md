@@ -23,7 +23,7 @@
 
 ## What goes over Bluetooth
 
-Pairing messages and signed one-time unlock challenges between *your* two devices, plus (once) a small picture of your Mac. Nothing in them is a secret that an eavesdropper could replay, but they are **not encrypted**, so a nearby observer could see that a Fingo Mac exists and, from the Mac's description, its model and colour. See [SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
+Pairing messages (public values and proofs only) and then **AES-256-GCM-encrypted** unlock traffic between *your* two devices, including the small picture of your Mac. A nearby observer can still see that a Fingo Mac is advertising and that the same paired phone is talking to it (a stable key identifier is sent with each message), but not the contents. See [SECURITY-MODEL.md](docs/SECURITY-MODEL.md).
 
 ## Permissions on Android
 

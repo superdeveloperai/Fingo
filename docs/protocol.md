@@ -193,3 +193,20 @@ The Mac answers once (the window is consumed) with a JSON header immediately fol
 {"v":2,"type":"ICON_DATA","iconId":"21c150fd772bf1d4","size":24760}<PNG bytes>
 ```
 The phone verifies `size` (max 64 KiB) and that the first 8 bytes of `SHA-256(png)` equal `iconId` before storing anything. Requests outside the window, repeated requests, or an unknown `iconId` get no reply.
+
+
+---
+
+## 5. Encrypted channel (v3 envelope)
+
+After pairing, every message except `PAIR_INIT` and `PAIR_CONFIRM` is wrapped in an AES-256-GCM envelope.
+
+- **Key:** `K = HKDF-SHA256(ikm = kPair, salt = 32 zero bytes, info = "fingo-channel-v1")`, 32 bytes. `kPair` is the pairing key of section 3.A. The Mac keeps `K` in the Keychain; the phone imports it into the Android Keystore as a non-exportable AES key.
+- **Key id:** `kid = hex(SHA256(K)[0..8])` (16 hex chars). Not secret.
+- **Envelope:** `{"v":3,"type":"ENC","kid":"…","n":"<b64 12-byte IV>","c":"<b64 ciphertext‖16-byte tag>"}`
+- **Associated data:** `"fingo-v3|" + kid + "|" + dir`, with `dir` = `p2m` (phone→Mac) or `m2p` (Mac→phone). A frame sealed for one direction does not open in the other.
+- **Plaintext:** the unchanged v2 JSON of sections 3–4.
+- **Picture:** `{"v":3,"type":"ENC_BIN","kid","n","size":N}` followed by `N` raw bytes of ciphertext‖tag; the plaintext is the `ICON_DATA` header plus PNG of section 4.
+- **Clear exceptions:** `PAIR_INIT`, `PAIR_CONFIRM`, `PAIR_CHALLENGE`, a *denied* `PAIR_ACK`, and refusals `DENIED` with `reason` `unknown_channel` / `encryption_required` (`errorCode: E_ENCRYPTION_REQUIRED`). A successful `PAIR_ACK` is encrypted. Both sides drop any other cleartext message; a frame that fails authentication gets no reply.
+- **Revoked / unknown phones:** their key is deleted on the Mac, so they receive the clear `unknown_channel` refusal and the phone asks the user to pair again (it never auto-forgets on an unauthenticated message).
+- **Test vector** (`K` = bytes `00..1f`, IV = bytes `00..0b`, dir `p2m`, plaintext `{"v":2,"type":"CHALLENGE_REQ"}`): `kid` = `630dcd2966c43366`, `c` = `PCCgOf/X7jn5OOfuk9NaLsuXy3i1NRg5ZzWg1D8UcVmSxMOkwN8c7b86d6w4Fw==`. Asserted by the Swift and Kotlin tests; computed independently with Python.

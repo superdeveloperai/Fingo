@@ -60,6 +60,7 @@ public enum ProtocolErrorCode: String, Codable, Equatable, Sendable {
     case malformedMessage = "E_MALFORMED_MESSAGE"
     case internalError = "E_INTERNAL_ERROR"
     case unlockActionFailed = "E_UNLOCK_ACTION_FAILED"
+    case encryptionRequired = "E_ENCRYPTION_REQUIRED"
 }
 
 // MARK: - Pairing v2 Messages (Zero Plaintext Code Transmission)
