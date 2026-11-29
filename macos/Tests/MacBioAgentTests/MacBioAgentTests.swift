@@ -1402,3 +1402,40 @@ final class ChannelEncryptionTests: XCTestCase {
         XCTAssertEqual(try JSONDecoder().decode(AuthStatus.self, from: r).reason, "unknown_channel")
     }
 }
+
+final class ScreenUnlockRaceTests: XCTestCase {
+    final class RaceHarness: @unchecked Sendable {
+        private let lock = NSLock()
+        private var _isLocked = true
+        private var _posted = false
+        var isLocked: Bool {
+            get { lock.lock(); defer { lock.unlock() }; return _isLocked }
+            set { lock.lock(); _isLocked = newValue; lock.unlock() }
+        }
+        var posted: Bool {
+            get { lock.lock(); defer { lock.unlock() }; return _posted }
+            set { lock.lock(); _posted = newValue; lock.unlock() }
+        }
+    }
+
+    func testRefusesToTypeIfScreenWasUnlockedDuringWake() throws {
+        let storage = InMemoryKeyStorage(macId: "mac-race-001")
+        try storage.saveLoginPassword("super-secret-pw")
+
+        let harness = RaceHarness()
+        let unlocker = ScreenUnlocker(
+            storage: storage,
+            screenLockChecker: { harness.isLocked },
+            accessibilityChecker: { _ in true },
+            // Simulates the user unlocking the Mac themselves during the wake step, before any keystroke is sent.
+            wakeHandler: { harness.isLocked = false },
+            eventPoster: { _ in harness.posted = true }
+        )
+
+        guard case .failure(let err) = unlocker.unlock(dryRun: false) else {
+            return XCTFail("Must refuse to type the password once the screen is no longer locked")
+        }
+        XCTAssertEqual(err as? ScreenUnlockError, .screenNotLocked)
+        XCTAssertFalse(harness.posted, "Password must never be posted as keystrokes once unlocked mid-wake")
+    }
+}

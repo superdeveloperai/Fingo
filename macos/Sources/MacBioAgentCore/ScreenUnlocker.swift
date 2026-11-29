@@ -266,8 +266,14 @@ public final class ScreenUnlocker: ScreenUnlocking, @unchecked Sendable {
         }
 
         if let eventPoster {
+            // Re-check right before typing: wakeHandler can take real wall-clock time, during which the
+            // user may have unlocked the Mac themselves. Typing into an unlocked, now-focused app would
+            // disclose the password as keystrokes instead of submitting it at the lock screen.
+            wakeHandler?()
+            guard screenLockChecker() else {
+                return .failure(ScreenUnlockError.screenNotLocked)
+            }
             do {
-                wakeHandler?()
                 try eventPoster(utf16Chars)
                 return .success("unlocked: submitted login password via CGEvent (secureInput=\(secureInput))")
             } catch {
@@ -282,6 +288,9 @@ public final class ScreenUnlocker: ScreenUnlocking, @unchecked Sendable {
         }
         if postWakeDelaySeconds > 0 {
             Thread.sleep(forTimeInterval: postWakeDelaySeconds)
+        }
+        guard screenLockChecker() else {
+            return .failure(ScreenUnlockError.screenNotLocked)
         }
 
         do {

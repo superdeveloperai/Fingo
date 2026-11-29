@@ -315,23 +315,6 @@ private struct Card<Content: View>: View {
     }
 }
 
-// MARK: - Login password check (official OpenDirectory API; no password in process args)
-
-enum LoginPasswordCheck {
-    /// True only if `password` is the current user's real login password.
-    /// Prevents storing a wrong password that would later cause failed-login attempts on the lock screen.
-    static func verify(_ password: String) -> Bool {
-        do {
-            let node = try ODNode(session: ODSession.default(), type: ODNodeType(kODNodeTypeAuthentication))
-            let record = try node.record(withRecordType: kODRecordTypeUsers, name: NSUserName(), attributes: nil)
-            try record.verifyPassword(password)
-            return true
-        } catch {
-            return false
-        }
-    }
-}
-
 // MARK: - Setup window
 
 private struct SetupWindowRoot: View {

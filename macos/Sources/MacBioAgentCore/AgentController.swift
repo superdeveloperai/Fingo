@@ -378,10 +378,6 @@ public final class AgentController: ObservableObject {
         logLines.removeAll()
     }
 
-    public func simulateIncomingMessageForTesting(_ data: Data, rssi: Int? = nil) -> Data? {
-        verifier.processIncomingData(data, rssi: rssi)
-    }
-
     private func refreshSystemAndBLEState() {
         isAdvertising = bleService.isAdvertising
         bluetoothStateText = bleService.bluetoothStateText

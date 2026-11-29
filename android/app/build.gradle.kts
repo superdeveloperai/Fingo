@@ -44,6 +44,11 @@ android {
         }
     }
 
+    packaging {
+        // Debug-only coroutines support file; not used at runtime and not needed in a release APK.
+        resources.excludes += "DebugProbesKt.bin"
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

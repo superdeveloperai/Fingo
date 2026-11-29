@@ -127,6 +127,10 @@ private func runSetPassword(requireTouchID: Bool) throws {
         fputs("Password cannot be empty.\n", stderr)
         exit(1)
     }
+    guard LoginPasswordCheck.verify(password) else {
+        fputs("That is not this Mac's current login password. Nothing was saved.\n", stderr)
+        exit(1)
+    }
     try storage.saveLoginPassword(password)
     try storage.setTouchIDGateEnabled(requireTouchID)
     let macId = try storage.getOrCreateMacId()
