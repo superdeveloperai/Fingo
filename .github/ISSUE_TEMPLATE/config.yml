@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/security/advisories
+    about: Use the private "Report a vulnerability" button on the Security tab of this repository.

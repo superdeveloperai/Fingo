@@ -1,0 +1,25 @@
+name: CI
+on:
+  push: { branches: [main] }
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '21' }
+      - uses: android-actions/setup-android@v3
+      - name: Unit tests
+        working-directory: android
+        run: ./gradlew --no-daemon testDebugUnitTest
+  macos:
+    # Needs an Xcode that ships the macOS 26 SDK (Liquid Glass APIs).
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v4
+      - name: Tests
+        working-directory: macos
+        run: swift test

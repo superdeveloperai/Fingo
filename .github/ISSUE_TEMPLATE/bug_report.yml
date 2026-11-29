@@ -1,0 +1,21 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: "Security problem? Please **don't** post it here — see SECURITY.md."
+  - type: input
+    id: versions
+    attributes: { label: Versions, description: "Fingo version, macOS version + Mac model, Android version + phone model", placeholder: "1.0.0 / macOS 26.1 MacBook Pro / Android 14 Pixel 8" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened, description: "And what you expected" }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+  - type: textarea
+    id: logs
+    attributes: { label: Log excerpt, description: "Last lines of ~/Library/Logs/MacBioUnlock/mac-agent.log (no secrets inside — please check)" , render: text }
